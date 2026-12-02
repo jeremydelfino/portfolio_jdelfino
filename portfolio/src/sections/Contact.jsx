@@ -9,6 +9,20 @@ const LINKEDIN = 'https://www.linkedin.com/in/jeremydelfino/'
 const W3F_KEY = import.meta.env.VITE_W3F_KEY
 const W3F_ENDPOINT = 'https://api.web3forms.com/submit'
 
+/* ── Validation : au blur, effacée dès que le champ est corrigé ──── */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const FIELD_ORDER = ['message', 'name', 'email'] // ordre d'apparition dans la carte
+const validate = (field, value) => {
+  const v = value.trim()
+  if (field === 'message' && !v) return 'Écris quelques mots avant de poster ta carte.'
+  if (field === 'name' && !v) return 'Indique ton nom pour que je sache qui m’écrit.'
+  if (field === 'email') {
+    if (!v) return 'Indique ton email pour que je puisse te répondre.'
+    if (!EMAIL_RE.test(v)) return 'Cet email semble incomplet : il doit ressembler à prenom@domaine.fr.'
+  }
+  return ''
+}
+
 const LinkedinIcon = ({ size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
     strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -67,7 +81,6 @@ const Globe = () => (
     <path d="M70 150 H330 M64 250 H336" stroke="var(--c-ink)" strokeWidth="2" strokeDasharray="2 7" />
   </svg>
 )
-const AirTag = ({ children }) => <span className="airtag">{children}</span>
 
 /* dispersion dense des éléments du fond */
 const STAMPS = [
@@ -117,14 +130,28 @@ function MailBackdrop() {
 
 export default function Contact() {
   const [form, setForm] = useState({ name: '', email: '', message: '' })
+  const [errors, setErrors] = useState({})
   const [botcheck, setBotcheck] = useState('')          // honeypot : rempli = bot
   const [status, setStatus] = useState('idle')          // idle | sending | sent | error
   const sent = status === 'sent'
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  const set = (k) => (e) => {
+    const value = e.target.value
+    setForm((f) => ({ ...f, [k]: value }))
+    if (errors[k]) setErrors((er) => ({ ...er, [k]: validate(k, value) })) // erreur effacée dès correction
+    if (status === 'sent' || status === 'error') setStatus('idle')          // on peut réécrire une carte
+  }
+  const blur = (k) => () => setErrors((er) => ({ ...er, [k]: validate(k, form[k]) }))
 
   const submit = async (e) => {
     e.preventDefault()
     if (status === 'sending' || botcheck) return
+
+    // au clic : toutes les erreurs d'un coup, focus sur la première
+    const next = Object.fromEntries(FIELD_ORDER.map((k) => [k, validate(k, form[k])]))
+    setErrors(next)
+    const first = FIELD_ORDER.find((k) => next[k])
+    if (first) { document.getElementById(`pc-${first}`)?.focus(); return }
 
     setStatus('sending')
     try {
@@ -151,6 +178,14 @@ export default function Contact() {
     }
   }
 
+  // props communes d'un champ : état d'erreur relié par aria-describedby
+  const fieldProps = (k) => ({
+    id: `pc-${k}`, name: k, value: form[k], onChange: set(k), onBlur: blur(k),
+    required: true, 'aria-invalid': errors[k] ? true : undefined,
+    'aria-describedby': errors[k] ? `pc-${k}-error` : undefined,
+  })
+  const fieldError = (k) => errors[k] && <p id={`pc-${k}-error`} className="pc-error">{errors[k]}</p>
+
   return (
     <section id="contact" className="contact">
       <div className="contact__panel">
@@ -160,9 +195,8 @@ export default function Contact() {
           <header className="contact__head">
             <p className="mono">&gt; contact _</p>
             <h2>Écris-moi une carte</h2>
-            <p className="contact__lead">Un projet, une question, ou juste pour discuter, n'hésitez pas !</p>
-            <p className="contact__lead">Une carte postale ça fait toujours plaisir ! 🙂"</p>
-
+            <p className="contact__lead">Un projet, une question ou juste envie de discuter ? N’hésite pas !</p>
+            <p className="contact__lead">Une carte postale, ça fait toujours plaisir ! 🙂</p>
           </header>
 
           <motion.div
@@ -172,45 +206,50 @@ export default function Contact() {
             viewport={{ once: true, margin: '-80px' }}
             transition={{ type: 'spring', stiffness: 200, damping: 20 }}
           >
-            <form className="postcard__inner" onSubmit={submit}>
+            <form className="postcard__inner" onSubmit={submit} noValidate>
               {/* moitié gauche : message */}
               <div className="pc-left">
-                <label className="pc-field">
-                  <span>// ton message</span>
-                  <textarea value={form.message} onChange={set('message')} required rows={6}
+                <div className="pc-field">
+                  <label htmlFor="pc-message">// ton message</label>
+                  <textarea {...fieldProps('message')} rows={6}
                     placeholder="Salut Jérémy, j’ai vu ton portfolio et…" />
-                </label>
+                  {fieldError('message')}
+                </div>
               </div>
 
               {/* moitié droite : adresse + timbre */}
               <div className="pc-right">
-                <div className="pc-stampbox">
+                <div className="pc-stampbox" aria-hidden="true">
                   <span className="pc-stamp"><Logo size={30} /><small>JD·POST</small></span>
                   <span className={`pc-postmark ${sent ? 'is-on' : ''}`}><Postmark s={84} /></span>
                 </div>
                 <p className="pc-to">À : Jérémy Delfino</p>
-                <label className="pc-field">
-                  <span>ton nom</span>
-                  <input type="text" value={form.name} onChange={set('name')} required placeholder="Prénom Nom" />
-                </label>
-                <label className="pc-field">
-                  <span>ton email</span>
-                  <input type="email" value={form.email} onChange={set('email')} required placeholder="toi@mail.com" />
-                </label>
+                <p className="pc-hint">Tous les champs sont obligatoires.</p>
+                <div className="pc-field">
+                  <label htmlFor="pc-name">ton nom</label>
+                  <input {...fieldProps('name')} type="text" autoComplete="name" placeholder="Prénom Nom" />
+                  {fieldError('name')}
+                </div>
+                <div className="pc-field">
+                  <label htmlFor="pc-email">ton email</label>
+                  <input {...fieldProps('email')} type="email" inputMode="email" autoComplete="email"
+                    spellCheck="false" placeholder="toi@mail.com" />
+                  {fieldError('email')}
+                </div>
 
                 {/* piège à bots : invisible et hors du flux de tabulation */}
                 <input type="checkbox" className="pc-botcheck" tabIndex={-1} autoComplete="off"
                   checked={!!botcheck} onChange={(e) => setBotcheck(e.target.checked ? 'on' : '')} aria-hidden="true" />
 
-                <button type="submit" className="btn btn--primary pc-send" disabled={status === 'sending' || sent}>
-                  {status === 'sending' ? <><Loader size={16} strokeWidth={2.4} className="pc-spin" /> Envoi…</>
-                    : sent ? <><Check size={17} strokeWidth={2.6} /> En route !</>
-                    : <><Send size={16} strokeWidth={2.4} /> Poster</>}
+                <button type="submit" className="btn btn--primary pc-send" disabled={status === 'sending'}>
+                  {status === 'sending' ? <><Loader size={16} strokeWidth={2.4} className="pc-spin" aria-hidden="true" /> Envoi…</>
+                    : sent ? <><Check size={17} strokeWidth={2.6} aria-hidden="true" /> En route !</>
+                    : <><Send size={16} strokeWidth={2.4} aria-hidden="true" /> Poster ma carte</>}
                 </button>
 
                 <p className={`pc-status ${status === 'error' ? 'is-error' : ''}`} role="status" aria-live="polite">
-                  {sent && 'Message parti, merci ! Je réponds vite.'}
-                  {status === 'error' && <>Ça a coincé — écris-moi directement à <a href={`mailto:${MAIL}`}>{MAIL}</a>.</>}
+                  {sent && 'Carte partie, merci ! Je réponds vite. Tu peux en écrire une autre quand tu veux.'}
+                  {status === 'error' && <>Ça a coincé de mon côté. Écris-moi directement à <a href={`mailto:${MAIL}`}>{MAIL}</a>.</>}
                 </p>
               </div>
             </form>
@@ -218,8 +257,10 @@ export default function Contact() {
 
           <div className="contact__direct">
             <span>ou en direct :</span>
-            <a className="contact__chip" href={`mailto:${MAIL}`}><Mail size={16} strokeWidth={2.4} /> {MAIL}</a>
-            <a className="contact__chip" href={LINKEDIN} target="_blank" rel="noopener noreferrer"><LinkedinIcon size={16} /> LinkedIn</a>
+            <a className="contact__chip" href={`mailto:${MAIL}`}><Mail size={16} strokeWidth={2.4} aria-hidden="true" /> {MAIL}</a>
+            <a className="contact__chip" href={LINKEDIN} target="_blank" rel="noopener noreferrer">
+              <LinkedinIcon size={16} /> LinkedIn<span className="sr-only"> (nouvel onglet)</span>
+            </a>
           </div>
         </div>
       </div>

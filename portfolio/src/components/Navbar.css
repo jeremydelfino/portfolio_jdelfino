@@ -1,18 +1,19 @@
 .nav {
-  position: sticky; top: 0; left: 0; right: 0; z-index: 100;
+  position: sticky; top: 0; left: 0; right: 0; z-index: var(--z-nav);
   display: flex; flex-direction: column; align-items: center;
-  padding: clamp(0.75rem, 2vw, 1.25rem); pointer-events: none;
+  --nav-pad: clamp(0.75rem, 2vw, 1.25rem);
+  padding: var(--nav-pad); pointer-events: none;
 }
 
 .nav__pill {
   pointer-events: auto; width: 100%;
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  background: var(--c-brick); border: 3px solid var(--c-ink);
-  border-radius: 20px; padding: 0.55rem 0.7rem;
-  box-shadow: 6px 6px 0 var(--c-ink);
-  transition: box-shadow var(--ease), padding var(--ease);
+  background: var(--c-brick); border: var(--stroke-md) solid var(--c-ink);
+  border-radius: var(--radius-lg); padding: var(--space-2) var(--space-3);
+  box-shadow: var(--shadow-hard-lg);
+  transition: box-shadow var(--ease);
 }
-.nav--scrolled .nav__pill { box-shadow: 3px 3px 0 var(--c-ink); padding: 0.4rem 0.7rem; }
+.nav--scrolled .nav__pill { box-shadow: 3px 3px 0 var(--c-ink); }
 
 .nav__brand { display: flex; align-items: center; gap: 0.7rem; font-weight: 700; font-size: 1.05rem; }
 .nav__chip { display: inline-flex; padding: 5px; border: 3px solid var(--c-ink); border-radius: 12px; background: var(--c-surface); transition: transform var(--ease); }
@@ -37,21 +38,31 @@
   transition: transform var(--ease), box-shadow var(--ease);
 }
 .nav__contact:hover { transform: translate(-1px, -2px); box-shadow: 5px 5px 0 var(--c-ink); }
+/* section Contact visible : bouton « enfoncé », comme une carte active de la frise */
+.nav__contact.is-active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--c-ink); }
 
-.nav__burger { display: none; color: var(--c-ink); padding: 6px; }
+.nav__burger {
+  display: none; align-items: center; justify-content: center;
+  min-width: var(--tap-min); min-height: var(--tap-min);
+  color: var(--c-ink); border-radius: var(--radius);
+}
 
+/* menu mobile : superposé sous la pilule (ne pousse plus la page) */
 .nav__mobile {
-  pointer-events: auto; width: 100%; margin-top: 0.6rem;
+  pointer-events: auto; position: absolute;
+  top: calc(100% - var(--nav-pad) + var(--space-2)); left: var(--nav-pad); right: var(--nav-pad);
   overflow: hidden; background: var(--c-brick);
   border: 3px solid var(--c-ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--c-ink);
 }
 .nav__mobile-inner { display: flex; flex-direction: column; padding: 0.5rem 1rem 1.2rem; }
 .nav__mobile a { padding: 0.85rem 0.4rem; font-size: 1.3rem; font-weight: 500; border-bottom: 2px solid rgba(43, 42, 40, 0.12); transition: color var(--ease); }
-.nav__mobile a:hover, .nav__mobile a.is-active { color: var(--c-forest); }
+.nav__mobile a:not(.nav__contact):hover, .nav__mobile a.is-active { color: var(--c-forest); }
 .nav__mobile .nav__contact { margin-top: 1rem; text-align: center; border-bottom: 3px solid var(--c-ink); }
 
 @media (max-width: 860px) {
   .nav__links { display: none; }
   .nav__burger { display: inline-flex; }
 }
-@media (prefers-reduced-motion: reduce) { .nav__brand:hover .nav__chip { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .nav__brand:hover .nav__chip, .nav__contact:hover, .nav__contact.is-active { transform: none; }
+}

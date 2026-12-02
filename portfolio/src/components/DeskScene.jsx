@@ -1,3 +1,5 @@
+import { langOf } from './lang'
+
 export default function DeskScene({ role }) {
   return (
     <div className="desk-wrap">
@@ -9,7 +11,7 @@ export default function DeskScene({ role }) {
         <rect x="154" y="238" width="72" height="12" rx="6" fill="var(--c-sand)" stroke="var(--c-ink)" strokeWidth="4" />
         <rect x="86" y="34" width="220" height="186" rx="20" fill="var(--c-ink)" />
         <rect x="78" y="26" width="220" height="186" rx="20" fill="var(--c-surface)" stroke="var(--c-ink)" strokeWidth="4" />
-        <rect x="94" y="42" width="188" height="154" rx="12" fill="#1C1B18" />
+        <rect x="94" y="42" width="188" height="154" rx="12" fill="var(--c-screen)" />
         <g className="sway">
           <ellipse cx="44" cy="210" rx="15" ry="30" transform="rotate(-28 44 210)" fill="var(--c-forest)" stroke="var(--c-ink)" strokeWidth="3" />
           <ellipse cx="70" cy="206" rx="15" ry="31" transform="rotate(22 70 206)" fill="var(--c-sage)" stroke="var(--c-ink)" strokeWidth="3" />
@@ -25,8 +27,9 @@ export default function DeskScene({ role }) {
         <ellipse cx="326" cy="217" rx="19" ry="4.5" fill="#7c5d43" />
         <path d="M348 223 c14 0 14 17 0 17" fill="none" stroke="var(--c-ink)" strokeWidth="4" />
       </svg>
-      <div className="term">
-        &gt; {role}<span className="cursor">_</span>
+      {/* texte animé : masqué aux lecteurs d'écran (une version statique est lue dans le hero) */}
+      <div className="term" aria-hidden="true">
+        &gt; <span lang={langOf(role)}>{role}</span><span className="cursor">_</span>
         <span className="term__dim"><br />&gt; _</span>
       </div>
     </div>

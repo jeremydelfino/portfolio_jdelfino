@@ -3,13 +3,16 @@
 .contact__panel {
   position: relative; overflow: hidden; background: var(--c-bg);
   border: 4px solid var(--c-ink); border-radius: 24px;
-  padding: clamp(2.5rem, 5vw, 4.5rem) clamp(1.25rem, 4vw, 3.5rem);
+  --airmail-inset: 12px;
+  --airmail-width: 11px;
+  /* le texte ne passe jamais sous le liseré : marge ≥ liseré + 16px */
+  padding: clamp(2.5rem, 5vw, 4.5rem) max(clamp(1.25rem, 4vw, 3.5rem), calc(var(--airmail-inset) + var(--airmail-width) + var(--space-4)));
 }
 /* liseré "par avion" (rouge / forêt) en cadre intérieur */
 .contact__panel::before {
-  content: ''; position: absolute; inset: 12px; border-radius: 16px; z-index: 1; pointer-events: none;
-  border: 11px solid transparent;
-  border-image: repeating-linear-gradient(45deg, #C45A4A 0 11px, #F6F1E9 11px 22px, var(--c-forest) 22px 33px, #F6F1E9 33px 44px) 11;
+  content: ''; position: absolute; inset: var(--airmail-inset); border-radius: 16px; z-index: 1; pointer-events: none;
+  border: var(--airmail-width) solid transparent;
+  border-image: repeating-linear-gradient(45deg, var(--c-airmail) 0 11px, var(--c-paper) 11px 22px, var(--c-forest) 22px 33px, var(--c-paper) 33px 44px) 11;
 }
 .contact__content { position: relative; z-index: 3; max-width: var(--maxw); margin: 0 auto; }
 .contact__head { margin-bottom: clamp(1.5rem, 3vw, 2.25rem); }
@@ -30,7 +33,7 @@
 
 .airtag {
   position: absolute; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em;
-  color: #F6F1E9; background: #C45A4A; border: 2px solid var(--c-ink); padding: 0.18rem 0.5rem; border-radius: 3px;
+  color: var(--c-paper); background: var(--c-airmail); border: 2px solid var(--c-ink); padding: 0.18rem 0.5rem; border-radius: 3px;
   box-shadow: 2px 2px 0 var(--c-ink);
 }
 .airtag--1 { top: 22%; right: 14%; transform: rotate(-6deg); }
@@ -51,16 +54,21 @@
 .postcard__inner::before { content: ''; position: absolute; top: 16px; bottom: 16px; left: 50%; width: 0; border-left: 2.5px dashed rgba(43, 42, 40, 0.4); }
 
 .pc-field { display: block; margin-bottom: 0.9rem; }
-.pc-field span { display: block; font-family: var(--font-mono); font-size: 0.74rem; color: var(--c-forest); font-weight: 700; margin-bottom: 0.3rem; }
+.pc-field label { display: block; font-family: var(--font-mono); font-size: var(--text-sm); color: var(--c-forest); font-weight: 700; margin-bottom: 0.3rem; }
+.pc-hint { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--c-ink-muted); margin: -0.4rem 0 0.9rem; }
 .pc-field input, .pc-field textarea {
   width: 100%; font-family: inherit; font-size: 0.95rem; color: var(--c-ink);
   background: var(--c-brick); border: 2.5px solid var(--c-ink); border-radius: 9px;
   padding: 0.6rem 0.7rem; box-shadow: 3px 3px 0 var(--c-ink); transition: box-shadow var(--ease), transform var(--ease);
 }
 .pc-field textarea { resize: vertical; min-height: 150px; line-height: 1.55; }
-.pc-field input:focus, .pc-field textarea:focus { outline: none; background: var(--c-surface); box-shadow: 3px 3px 0 var(--c-sage); }
+.pc-field input:focus, .pc-field textarea:focus { outline: var(--focus-width) solid var(--focus-color); outline-offset: 2px; background: var(--c-surface); }
+.pc-field [aria-invalid="true"] { border-color: var(--c-error); box-shadow: 3px 3px 0 var(--c-error); }
+.pc-error { margin-top: var(--space-2); font-size: var(--text-sm); line-height: 1.4; color: var(--c-error); }
+.pc-error::before { content: '⚠ '; } /* l'erreur n'est pas portée par la couleur seule */
 .pc-left { display: flex; flex-direction: column; }
-.pc-left .pc-field, .pc-left textarea { flex: 1; }
+.pc-left .pc-field { flex: 1; display: flex; flex-direction: column; }
+.pc-left textarea { flex: 1; }
 
 .pc-right { display: flex; flex-direction: column; }
 .pc-stampbox { position: relative; align-self: flex-end; width: 78px; height: 90px; margin-bottom: 0.4rem; }
@@ -78,7 +86,7 @@
 
 /* ── Liens directs ───────────────────────────────────────────── */
 .contact__direct { position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.7rem; margin-top: 1.6rem; }
-.contact__direct > span { font-family: var(--font-mono); font-size: 0.8rem; opacity: 0.7; }
+.contact__direct > span { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--c-ink-muted); }
 .contact__chip {
   display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.85rem;
   background: var(--c-brick); border: 2.5px solid var(--c-ink); border-radius: 999px;
@@ -93,9 +101,9 @@
 .pc-spin { animation: pc-rot 0.9s linear infinite; }
 .pc-status {
   min-height: 1.2em; margin: 0.6rem 0 0; font-family: var(--font-mono);
-  font-size: 0.76rem; color: var(--c-forest);
+  font-size: var(--text-sm); color: var(--c-forest);
 }
-.pc-status.is-error { color: #B0503F; }
+.pc-status.is-error { color: var(--c-error); }
 .pc-status a { color: inherit; text-decoration: underline; }
 
 @keyframes pc-rot { to { transform: rotate(360deg); } }
@@ -104,6 +112,8 @@
 /* ── Responsive ──────────────────────────────────────────────── */
 @media (max-width: 760px) {
   .md-hide { display: none; }
+  /* sur mobile, le texte prend toute la largeur : timbres, cachets et étiquettes passeraient dessus */
+  .mb-stamp, .mb-postmark, .airtag, .mb-plane { display: none; }
   .postcard__inner { grid-template-columns: 1fr; }
   .postcard__inner::before { display: none; }
   .pc-stampbox { align-self: flex-start; }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { motion, AnimatePresence, useDragControls } from 'framer-motion'
+import { motion, AnimatePresence, useDragControls, useReducedMotion } from 'framer-motion'
 import { Minus, X } from 'lucide-react'
 import Logo from '../components/Logo'
 import Bricks from '../components/Bricks'
@@ -50,7 +50,8 @@ const lineClass = (ln) =>
 function useCompact() {
   const [c, setC] = useState(false)
   useEffect(() => {
-    const m = window.matchMedia('(max-width: 760px)')
+    // fenêtres empilées (sans glisser-déposer) sur tablette, mobile et écran tactile
+    const m = window.matchMedia('(max-width: 1024px), (pointer: coarse)')
     const f = () => setC(m.matches); f()
     m.addEventListener('change', f); return () => m.removeEventListener('change', f)
   }, [])
@@ -61,15 +62,18 @@ function useClock() {
   useEffect(() => { const id = setInterval(() => setT(new Date()), 30000); return () => clearInterval(id) }, [])
   return t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 }
+// Flux ligne à ligne, lancé quand l'écran est visible ; sortie complète d'un coup si moins d'animations.
+// La fenêtre est remontée à chaque ouverture, donc le compteur repart de 0 sans setState dans l'effet.
 function useStream(active) {
+  const reduced = useReducedMotion()
   const [n, setN] = useState(0)
   useEffect(() => {
-    if (!active) { setN(0); return }
-    setN(0); let i = 0
+    if (!active || reduced) return
+    let i = 0
     const id = setInterval(() => { i += 1; setN(i); if (i >= TERMINAL_LINES.length) clearInterval(id) }, 65)
     return () => clearInterval(id)
-  }, [active])
-  return n
+  }, [active, reduced])
+  return active && reduced ? TERMINAL_LINES.length : n
 }
 
 /* ── Icônes line-art ─────────────────────────────────────────────── */
@@ -128,9 +132,9 @@ function Meter({ level }) {
 }
 
 /* ── Fenêtre déplaçable ──────────────────────────────────────────── */
-function Win({ prog, z, active, compact, constraints, pos, onFocus, onClose, onMin }) {
+function Win({ prog, z, active, compact, booted, constraints, pos, onFocus, onClose, onMin }) {
   const controls = useDragControls()
-  const n = useStream(prog.kind === 'terminal') // flux machine-à-écrire, démarre à l'ouverture
+  const n = useStream(prog.kind === 'terminal' && booted) // démarre quand le bureau est à l'écran
   return (
     <motion.div
       className={`win win--${prog.kind} ${active ? 'is-active' : ''} ${compact ? 'win--compact' : ''}`}
@@ -145,12 +149,13 @@ function Win({ prog, z, active, compact, constraints, pos, onFocus, onClose, onM
       <div className="win__bar" onPointerDown={(e) => { if (!compact) controls.start(e) }}>
         <span className="win__title">{prog.kind === 'folder' ? `~/${prog.label}` : prog.label}</span>
         <span className="win__btns">
-          <button className="win__btn" aria-label="Réduire" onPointerDown={(e) => e.stopPropagation()} onClick={onMin}><Minus size={14} strokeWidth={3} /></button>
-          <button className="win__btn win__btn--close" aria-label="Fermer" onPointerDown={(e) => e.stopPropagation()} onClick={onClose}><X size={14} strokeWidth={3} /></button>
+          <button className="win__btn" aria-label={`Réduire ${prog.label}`} onPointerDown={(e) => e.stopPropagation()} onClick={onMin}><Minus size={14} strokeWidth={3} /></button>
+          <button className="win__btn win__btn--close" aria-label={`Fermer ${prog.label}`} onPointerDown={(e) => e.stopPropagation()} onClick={onClose}><X size={14} strokeWidth={3} /></button>
         </span>
       </div>
 
-      <div className="win__body">
+      {/* zone défilante : focusable au clavier pour pouvoir la faire défiler */}
+      <div className="win__body" tabIndex={0} role="region" aria-label={`Contenu de ${prog.label}`}>
         {prog.kind === 'folder' && (
           <>
             <p className="win__hint">{prog.cat.blurb}</p>
@@ -159,6 +164,7 @@ function Win({ prog, z, active, compact, constraints, pos, onFocus, onClose, onM
                 <li key={sk.name} className="filerow" title={LABELS[sk.level]}>
                   <span className="filerow__name">{sk.name}</span>
                   <Meter level={sk.level} />
+                  <span className="sr-only">: {LABELS[sk.level]}</span>
                 </li>
               ))}
             </ul>
@@ -169,7 +175,7 @@ function Win({ prog, z, active, compact, constraints, pos, onFocus, onClose, onM
         {prog.kind === 'terminal' && (
           <pre className="termout">
             {TERMINAL_LINES.slice(0, n).map((ln, i) => (
-              <div key={i} className={lineClass(ln)}>{ln || '\u00A0'}</div>
+              <span key={i} className={lineClass(ln)}>{ln || '\u00A0'}</span>
             ))}
             <span className="termcur">_</span>
           </pre>
@@ -179,7 +185,7 @@ function Win({ prog, z, active, compact, constraints, pos, onFocus, onClose, onM
           <div className="note">
             <p className="note__h">// prochaines explorations</p>
             <ul className="note__list">
-              {LEARNING.map((x) => <li key={x}><span className="chk" /> {x}</li>)}
+              {LEARNING.map((x) => <li key={x}><span className="chk" aria-hidden="true" /> {x}</li>)}
             </ul>
             <p className="note__foot">// TODO: ne jamais arrêter d’apprendre ∞</p>
           </div>
@@ -227,7 +233,7 @@ export default function Skills() {
             <p className="mono">&gt; compétences _</p>
             <h2>Mon environnement de travail</h2>
             <p className="skills__lead">
-              Voici l'endroit qui me passionne, même si à première vu ce n'est pas très joli c'est l'endroit qui a révolutionné le monde et qui continuera de le faire. Alors vous aussi venez découvrir mes capacités et mes compétences via ce magnifique terminal
+              Voici l’endroit qui me passionne : même si, à première vue, ce n’est pas très joli, c’est lui qui a révolutionné le monde et qui continuera de le faire. Viens découvrir mes compétences dans ce magnifique terminal.
             </p>
           </header>
 
@@ -246,7 +252,7 @@ export default function Skills() {
               <span className="os__bar-spacer" />
             </div>
 
-            <div className="os__screen" ref={screenRef}>
+            <div className={`os__screen ${compact ? 'os__screen--compact' : ''}`} ref={screenRef}>
               {/* fond de bureau */}
               <div className="os__wall" aria-hidden="true" />
               <span className="os__deco os__deco--plant"><Plant s={64} /></span>
@@ -280,7 +286,7 @@ export default function Skills() {
                     const p = prog(id)
                     return (
                       <Win
-                        key={id} prog={p} compact={compact} constraints={screenRef}
+                        key={id} prog={p} compact={compact} booted={booted} constraints={screenRef}
                         z={20 + open.indexOf(id)} active={activeId === id} pos={pos[id] || cascade(0)}
                         onFocus={() => focus(id)} onClose={() => close(id)} onMin={() => minimize(id)}
                       />

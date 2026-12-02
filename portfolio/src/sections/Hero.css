@@ -1,4 +1,4 @@
-.hero { height: calc(100vh - var(--nav-h)); min-height: 560px; display: flex; padding: clamp(0.75rem, 1.5vw, 1.5rem); }
+.hero { height: calc(100vh - var(--header-offset)); min-height: 560px; display: flex; padding: clamp(0.75rem, 1.5vw, 1.5rem); }
 .hero__panel {
   position: relative; flex: 1; background: var(--c-bg);
   border: 4px solid var(--c-ink); border-radius: 24px;
@@ -19,8 +19,8 @@
 .hero__visual { display: flex; justify-content: center; }
 .desk-wrap { position: relative; width: 100%; max-width: min(48vw, 640px); aspect-ratio: 380 / 300; margin-inline: auto; container-type: inline-size; }
 .desk { width: 100%; height: 100%; display: block; }
-.term { position: absolute; left: 27%; top: 19%; width: 44%; height: 42%; font-family: var(--font-mono); font-size: clamp(11px, 3.6cqw, 19px); line-height: 1.4; color: #9BC472; overflow: hidden; word-break: break-word; }
-.term__dim { color: #6E8A4E; }
+.term { position: absolute; left: 27%; top: 19%; width: 44%; height: 42%; font-family: var(--font-mono); font-size: clamp(11px, 3.6cqw, 19px); line-height: 1.4; color: var(--c-term); overflow: hidden; word-break: break-word; }
+.term__dim { color: var(--c-term-dim); }
 .cursor { animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .sway { transform-box: fill-box; transform-origin: bottom center; animation: sway 6s ease-in-out infinite; }
@@ -29,11 +29,10 @@
 @keyframes steam { 0%,100% { opacity: 0.2; transform: translateY(2px); } 50% { opacity: 0.5; transform: translateY(-2px); } }
 
 .hero__trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(0.75rem, 1.5vw, 1.25rem); padding: clamp(1rem, 2vw, 1.75rem) clamp(1.5rem, 5vw, 5rem) clamp(1.5rem, 3vw, 2.5rem); }
-.trio { display: flex; align-items: center; gap: 14px; background: var(--c-brick); border: 3px solid var(--c-ink); border-radius: 16px; padding: clamp(0.9rem, 1.6vw, 1.4rem); transition: transform var(--ease), box-shadow var(--ease); }
-.trio:hover { transform: translateY(-6px) rotate(-1deg); box-shadow: 7px 7px 0 var(--c-ink); }
+.trio { display: flex; align-items: center; gap: 14px; background: var(--c-brick); border: 3px solid var(--c-ink); border-radius: 16px; padding: clamp(0.9rem, 1.6vw, 1.4rem); }
 .trio__icon { width: 52px; height: 52px; flex: none; border-radius: 13px; background: var(--c-sage); border: 3px solid var(--c-ink); display: flex; align-items: center; justify-content: center; color: var(--c-ink); }
-.trio h3 { font-size: clamp(1.1rem, 1.5vw, 1.5rem); margin: 0; }
-.trio p { font-size: 0.95rem; opacity: 0.75; margin: 2px 0 0; }
+.trio__title { font-size: clamp(1.1rem, 1.5vw, 1.5rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.trio__desc { font-size: 0.95rem; color: var(--c-ink-muted); margin-top: 2px; }
 
 @media (max-width: 860px) {
   .hero { height: auto; min-height: 100vh; }

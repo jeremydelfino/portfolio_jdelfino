@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Variables locales (la clé reste en dehors du dépôt ; voir .env.example)
+.env

@@ -5,7 +5,7 @@ import Logo from '../components/Logo'
 import Bricks from '../components/Bricks'
 import './About.css'
 
-const meChill = '/dev_me_chill.png'
+const meChill = '/dev_me_chill.webp'
 const CV_URL = '/cv.pdf' 
 const LINKEDIN = 'https://www.linkedin.com/in/jeremydelfino/'
 
@@ -28,16 +28,16 @@ const ME = {
   name: 'Jérémy DELFINO',
   role: 'Étudiant en informatique & développeur',
   city: 'Marseille & alentours',
-  line: 'Passionné de tech, d\'esport.',
+  line: 'Passionné de tech et d’esport.',
 }
 const POLAROID = {
-  caption: 'Quelques une de mes passions au dos :)',
-  back: 'Débutant au Piano, adore les animaux, un petit peu cinéphile, fan de culture G, Evidement les jeux vidéos et l\'esport, et pour finir les jeux de sociétés et les voitures',
+  caption: 'Quelques-unes de mes passions au dos :)',
+  back: 'Débutant au piano, adore les animaux, un petit peu cinéphile, fan de culture G, évidemment les jeux vidéo et l’esport, et pour finir les jeux de société et les voitures.',
 }
 const STICKIES = [
   { text: 'A appris le code en 2015 via les mods Minecraft.', tone: 'sand', rot: -3 },
   { text: 'Un beau code c\'est parfait, mais avec un beau design c\'est encore mieux.', tone: 'surface', rot: 2 },
-  { text: 'Mon rêve ? Travailler dans le monde dans l\'esport ', tone: 'sage', rot: -2 },
+  { text: 'Mon rêve ? Travailler dans le monde de l’esport.', tone: 'sage', rot: -2 },
   { text: '// en ce moment je travaille sur : Milo', tone: 'surface', rot: 3 },
   { text: 'Mon passe-temps du moment : Continuer Outer Wilds.', tone: 'sand', rot: -4 },
 ]
@@ -49,14 +49,15 @@ const LAYOUT = {
   idcard: { right: '5%', top: 54, rot: 3, z: 5 },
   ticket: { left: '6%', top: 372, rot: 2, z: 4 },
   loyalty: { right: '8%', top: 388, rot: -2, z: 4 },
-  mug: { left: '47%', top: 432, rot: 0, z: 2 },
-  city: { left: '30%', top: 430, rot: 4, z: 3 },
+  mug: { left: '50%', top: 510, rot: 0, z: 2 },
+  city: { left: '26%', top: 480, rot: 4, z: 3 },
+  /* post-its en 2 colonnes dans la bande centrale : aucun ne passe sous le polaroïd ou la carte dev */
   sticky: [
-    { left: '33%', top: 48, rot: -2, z: 3 },
-    { left: '60%', top: 248, rot: 3, z: 3 },
-    { left: '29%', top: 230, rot: -3, z: 3 },
-    { left: '62%', top: 56, rot: 2, z: 3 },
-    { left: '45%', top: 128, rot: -3, z: 3 },
+    { left: '31%', top: 48, rot: -2, z: 3 },
+    { left: '48%', top: 200, rot: 3, z: 3 },
+    { left: '31%', top: 200, rot: -3, z: 3 },
+    { left: '48%', top: 48, rot: 2, z: 3 },
+    { left: '48%', top: 370, rot: -3, z: 3 },
   ],
 }
 
@@ -65,7 +66,7 @@ const Tack = () => (
   <span className="tack" aria-hidden="true">
     <svg width="22" height="24" viewBox="0 0 22 24" fill="none">
       <line x1="11" y1="9" x2="11" y2="23" stroke="var(--c-ink)" strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx="11" cy="8" r="7" fill="#D9776A" stroke="var(--c-ink)" strokeWidth="2.5" />
+      <circle cx="11" cy="8" r="7" fill="var(--c-tack)" stroke="var(--c-ink)" strokeWidth="2.5" />
       <circle cx="8.5" cy="5.5" r="2" fill="var(--c-paper)" opacity="0.8" />
     </svg>
   </span>
@@ -247,7 +248,8 @@ function Pin({ at, className = '', tack = true, compact, constraints, children }
 function useCompact() {
   const [c, setC] = useState(false)
   useEffect(() => {
-    const m = window.matchMedia('(max-width: 760px)')
+    // tableau « en flux » (sans glisser-déposer) sur tablette, mobile et tout écran tactile
+    const m = window.matchMedia('(max-width: 1024px), (pointer: coarse)')
     const f = () => setC(m.matches); f()
     m.addEventListener('change', f); return () => m.removeEventListener('change', f)
   }, [])
@@ -270,7 +272,7 @@ export default function About() {
             <p className="mono">&gt; whoami _</p>
             <h2>Derrière l’écran</h2>
             <p className="about__lead">
-              En Corée du Sud, j'adorai regarder l'histoire des propriétaires de café via la décoration, et les tableaux en liège. Si tu n'as pas envie de lire un CV classique, tu peux découvrir mon parcours et mes passions à travers ce petit tableau.
+              En Corée du Sud, j'adorais regarder l'histoire des propriétaires de café via la décoration, et les tableaux en liège. Si tu n'as pas envie de lire un CV classique, tu peux découvrir mon parcours et mes passions à travers ce petit tableau.
             </p>
             <div className="about__actions">
               <a className="btn btn--primary about__btn" href={CV_URL} download="CV-Jeremy-Delfino.pdf">
@@ -282,7 +284,7 @@ export default function About() {
             </div>
           </header>
 
-          <div className="board" ref={board}>
+          <div className={`board ${compact ? 'board--flow' : ''}`} ref={board}>
             <Garland />
 
             <Pin at={LAYOUT.polaroid} className="pin--polaroid" compact={compact} constraints={board}>
@@ -290,7 +292,8 @@ export default function About() {
               <div className={`polaroid ${flip ? 'is-flip' : ''}`}>
                 <div className="polaroid__inner">
                   <div className="polaroid__face polaroid__front">
-                    <img src={meChill} alt="Jérémy Delfino" className="polaroid__img" />
+                    <img src={meChill} alt="Jérémy Delfino" className="polaroid__img"
+                      width="480" height="480" loading="lazy" decoding="async" />
                     <p className="polaroid__cap">{POLAROID.caption}</p>
                   </div>
                   <div className="polaroid__face polaroid__back">
@@ -298,7 +301,7 @@ export default function About() {
                     <p>{POLAROID.back}</p>
                   </div>
                 </div>
-                <button className="flipbtn" aria-label="Retourner la photo"
+                <button className="flipbtn" aria-label="Retourner la photo" aria-pressed={flip}
                   onPointerDown={(e) => e.stopPropagation()} onClick={() => setFlip((f) => !f)}>
                   <RotateCw size={14} strokeWidth={2.6} />
                 </button>
@@ -339,7 +342,8 @@ export default function About() {
             <Pin at={LAYOUT.loyalty} className="pin--loyalty" compact={compact} constraints={board}>
               <div className="loyalty">
                 <p className="loyalty__h">café club</p>
-                <div className="loyalty__stamps">
+                <p className="sr-only">{COFFEE.filled} tampons sur {COFFEE.total}</p>
+                <div className="loyalty__stamps" aria-hidden="true">
                   {Array.from({ length: COFFEE.total }).map((_, i) => <CupMini key={i} on={i < COFFEE.filled} />)}
                 </div>
                 <small>vanilla latté = carburant</small>

@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { MapPin, CalendarRange, Link2, X, MousePointerClick, ArrowRight, ArrowLeft, ImagePlus } from 'lucide-react'
+import { MapPin, CalendarRange, Link2, X, MousePointerClick, ArrowRight, ArrowLeft, GraduationCap, Briefcase, Users } from 'lucide-react'
+import useFocusTrap from '../components/useFocusTrap'
+import { langOf } from '../components/lang'
 import './Experience.css'
 import './ExperienceRails.css'
 
@@ -63,21 +65,22 @@ const ENTRIES = {
   },
 }
 const TYPE_LABEL = { formation: 'Formation', experience: 'Expérience', asso: 'Associatif' }
+const TYPE_ICON = { formation: GraduationCap, experience: Briefcase, asso: Users }
 
 /* ordre chronologique : gauche = les 4 premiers, droite = les 3 derniers */
 const TIMELINE = Object.entries(ENTRIES).sort((a, b) => a[1].order - b[1].order)
 const LEFT = TIMELINE.slice(0, 4)
 const RIGHT = TIMELINE.slice(4)
 
-/* ── Wrapper ─ */
+/* ── Objet cliquable de la salle ─
+   Raccourci souris / tactile : au clavier et au lecteur d'écran, le parcours passe
+   par les cartes de la frise (mêmes étapes), d'où l'absence de tabIndex ici. */
 function Hotspot({ id, type, label, cue, halo, tagY, sel, setSel, focus, children }) {
   const active = sel === id
-  const w = label.length * 7.4 + 22
+  const w = label.length * 12.4 + 32
   return (
     <g className={`hot hot--${type} ${active ? 'is-active' : ''} ${focus === id ? 'is-focus' : ''}`}
-      role="button" tabIndex={0} aria-label={label} aria-haspopup="dialog"
-      onClick={() => setSel(id)}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSel(id))}>
+      onClick={(e) => setSel(id, e.currentTarget)}>
       <ellipse className="hot__halo" cx={halo.cx} cy={halo.cy} rx={halo.rx} ry={halo.ry} />
       {children}
       <g className="hot__cue">
@@ -85,7 +88,7 @@ function Hotspot({ id, type, label, cue, halo, tagY, sel, setSel, focus, childre
         <circle className="hot__cue-dot" cx={cue.x} cy={cue.y} r="5.5" />
       </g>
       <g className="hot__tag" transform={`translate(${cue.x} ${tagY})`}>
-        <rect x={-w / 2} y="-12" width={w} height="24" rx="12" />
+        <rect x={-w / 2} y="-18" width={w} height="36" rx="18" />
         <text textAnchor="middle" dominantBaseline="central">{label}</text>
       </g>
     </g>
@@ -93,9 +96,10 @@ function Hotspot({ id, type, label, cue, halo, tagY, sel, setSel, focus, childre
 }
 
 /* ── Une carte de la frise ─ */
-function RailCard({ id, entry, side, sel, focus, setFocus, onPick, broken, onBroken }) {
+function RailCard({ id, entry, side, sel, focus, setFocus, onPick }) {
   const active = sel === id
   const Arrow = side === 'right' ? ArrowLeft : ArrowRight
+  const Icon = TYPE_ICON[entry.type]
   return (
     <li className="rail__item">
       <button
@@ -103,19 +107,17 @@ function RailCard({ id, entry, side, sel, focus, setFocus, onPick, broken, onBro
         className={`rail-card rail-card--${entry.type} ${active ? 'is-active' : ''} ${focus === id ? 'is-focus' : ''}`}
         aria-pressed={active}
         aria-haspopup="dialog"
-        aria-label={`${entry.title} — ${entry.period}`}
-        onClick={() => onPick(id)}
+        onClick={(e) => onPick(id, e.currentTarget)}
         onMouseEnter={() => setFocus(id)}
         onMouseLeave={() => setFocus(null)}
         onFocus={() => setFocus(id)}
         onBlur={() => setFocus(null)}
       >
-        <span className="rail-card__thumb">
-          {broken[id] ? (
-            <span className="rail-card__ph"><ImagePlus size={18} strokeWidth={2.2} /></span>
-          ) : (
-            <img src={`/parcours/${id}.png`} alt="" loading="lazy" onError={() => onBroken(id)} />
-          )}
+        {/* photo si `thumb` est renseigné dans ENTRIES (ex. thumb: '/parcours/epitech.webp'), sinon icône du type */}
+        <span className="rail-card__thumb" aria-hidden="true">
+          {entry.thumb
+            ? <img src={entry.thumb} alt="" width="46" height="46" loading="lazy" decoding="async" />
+            : <Icon size={20} strokeWidth={2.4} />}
         </span>
         <span className="rail-card__body">
           <span className="rail-card__period">{entry.period}</span>
@@ -125,6 +127,36 @@ function RailCard({ id, entry, side, sel, focus, setFocus, onPick, broken, onBro
         <span className="rail-card__go" aria-hidden="true"><Arrow size={15} strokeWidth={2.8} /></span>
       </button>
     </li>
+  )
+}
+
+/* ── La pop-up d'une étape : focus piégé tant qu'elle est ouverte ─ */
+function Pop({ entry, place, style, onClose, returnFocus }) {
+  const ref = useRef(null)
+  const closeRef = useRef(null)
+  useFocusTrap(ref, { initialFocus: closeRef, returnFocus })
+
+  return (
+    <motion.div ref={ref} className={`pop pop--${place} pop--${entry.type}`} style={style}
+      role="dialog" aria-modal="true" aria-label={entry.title}
+      initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
+      transition={{ type: 'spring', stiffness: 320, damping: 24 }}>
+      <button ref={closeRef} className="pop__close" onClick={onClose} aria-label={`Fermer ${entry.title}`}>
+        <X size={16} strokeWidth={2.6} />
+      </button>
+      <div className="pop__top">
+        <span className={`pop__badge pop__badge--${entry.type}`}>{TYPE_LABEL[entry.type]}</span>
+        <span className="pop__chip">{entry.badge}</span>
+      </div>
+      <h3 className="pop__title">{entry.title} <span className="pop__flag">{entry.flag}</span></h3>
+      <p className="pop__meta"><MapPin size={14} strokeWidth={2.5} /> {entry.place}</p>
+      <p className="pop__meta"><CalendarRange size={14} strokeWidth={2.5} /> {entry.period}</p>
+      <p className="pop__role">{entry.role}</p>
+      <p className="pop__desc">{entry.desc}</p>
+      {entry.note && <p className="pop__note"><Link2 size={13} strokeWidth={2.5} /> {entry.note}</p>}
+      <ul className="pop__tags">{entry.tags.map((t) => <li key={t} lang={langOf(t)}>{t}</li>)}</ul>
+      <span className="pop__beak" aria-hidden="true" />
+    </motion.div>
   )
 }
 
@@ -145,8 +177,7 @@ function Rail({ items, side, cap, ...rest }) {
 export default function Experience() {
   const [sel, setSel] = useState(null)
   const [focus, setFocus] = useState(null)
-  const [broken, setBroken] = useState({})
-  const closeRef = useRef(null)
+  const openerRef = useRef(null) // élément qui a ouvert la pop-up : le focus y revient à la fermeture
   const roomRef = useRef(null)
   const entry = sel ? ENTRIES[sel] : null
 
@@ -155,18 +186,21 @@ export default function Experience() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-  useEffect(() => { if (sel && closeRef.current) closeRef.current.focus() }, [sel])
-
-  const onBroken = (id) => setBroken((b) => (b[id] ? b : { ...b, [id]: true }))
-
-  const onPick = (id) => {
+  const open = (id, el) => {
+    openerRef.current = el || null
     setSel(id)
-    if (roomRef.current && window.matchMedia('(max-width: 1180px)').matches) {
-      roomRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
+  const onPick = (id, el) => {
+    open(id, el)
+    // tablette : la frise est sous la salle, on remonte vers la pop-up (sur mobile, c'est un panneau fixe)
+    if (roomRef.current && window.matchMedia('(min-width: 769px) and (max-width: 1180px)').matches) {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      roomRef.current.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
     }
   }
 
-  const railProps = { sel, focus, setFocus, onPick, broken, onBroken }
+  const railProps = { sel, focus, setFocus, onPick }
 
   let popStyle = {}, place = 'above'
   if (entry) {
@@ -314,7 +348,7 @@ export default function Experience() {
 
                 {/* LYCÉE */}
                 <Hotspot id="lycee" type="formation" label="Lycée Lacordaire"
-                  cue={{ x: 200, y: 104 }} halo={{ cx: 200, cy: 168, rx: 82, ry: 76 }} tagY={84} sel={sel} setSel={setSel} focus={focus}>
+                  cue={{ x: 200, y: 104 }} halo={{ cx: 200, cy: 168, rx: 82, ry: 76 }} tagY={84} sel={sel} setSel={open} focus={focus}>
                   <rect x="142" y="122" width="116" height="90" rx="6" fill="var(--c-paper)" stroke="var(--c-ink)" strokeWidth="4" />
                   <line x1="158" y1="150" x2="242" y2="150" stroke="var(--c-ink)" strokeWidth="3" />
                   <line x1="158" y1="166" x2="242" y2="166" stroke="var(--c-ink)" strokeWidth="2.4" opacity="0.6" />
@@ -325,7 +359,7 @@ export default function Experience() {
 
                 {/* CAPGEMINI */}
                 <Hotspot id="capgemini" type="experience" label="Capgemini"
-                  cue={{ x: 880, y: 392 }} halo={{ cx: 880, cy: 500, rx: 72, ry: 128 }} tagY={372} sel={sel} setSel={setSel} focus={focus}>
+                  cue={{ x: 880, y: 392 }} halo={{ cx: 880, cy: 500, rx: 72, ry: 128 }} tagY={372} sel={sel} setSel={open} focus={focus}>
                   <rect x="836" y="404" width="88" height="196" rx="9" fill="#2B2A28" stroke="var(--c-ink)" strokeWidth="4" />
                   {[0, 1, 2, 3, 4].map((i) => (
                     <g key={i}>
@@ -338,7 +372,7 @@ export default function Experience() {
 
                 {/* BROTHER */}
                 <Hotspot id="brother" type="experience" label="Brother France"
-                  cue={{ x: 710, y: 404 }} halo={{ cx: 710, cy: 510, rx: 88, ry: 110 }} tagY={384} sel={sel} setSel={setSel} focus={focus}>
+                  cue={{ x: 710, y: 404 }} halo={{ cx: 710, cy: 510, rx: 88, ry: 110 }} tagY={384} sel={sel} setSel={open} focus={focus}>
                   <rect x="650" y="506" width="120" height="92" rx="6" fill="var(--c-sand)" stroke="var(--c-ink)" strokeWidth="4" />
                   <line x1="650" y1="548" x2="770" y2="548" stroke="var(--c-ink)" strokeWidth="3" />
                   <circle cx="710" cy="572" r="4" fill="var(--c-ink)" />
@@ -353,7 +387,7 @@ export default function Experience() {
 
                 {/* EPITECH  */}
                 <Hotspot id="epitech" type="formation" label="EPITECH"
-                  cue={{ x: 540, y: 404 }} halo={{ cx: 540, cy: 500, rx: 150, ry: 116 }} tagY={384} sel={sel} setSel={setSel} focus={focus}>
+                  cue={{ x: 540, y: 404 }} halo={{ cx: 540, cy: 500, rx: 150, ry: 116 }} tagY={384} sel={sel} setSel={open} focus={focus}>
                   <rect x="420" y="520" width="240" height="18" rx="6" fill="var(--c-sand)" stroke="var(--c-ink)" strokeWidth="4" />
                   <rect x="432" y="538" width="16" height="60" fill="var(--c-sand)" stroke="var(--c-ink)" strokeWidth="4" />
                   <rect x="632" y="538" width="16" height="60" fill="var(--c-sand)" stroke="var(--c-ink)" strokeWidth="4" />
@@ -370,7 +404,7 @@ export default function Experience() {
 
                 {/* COLLÈGE */}
                 <Hotspot id="college" type="experience" label="Collège Lacordaire"
-                  cue={{ x: 235, y: 410 }} halo={{ cx: 235, cy: 500, rx: 110, ry: 110 }} tagY={390} sel={sel} setSel={setSel} focus={focus}>
+                  cue={{ x: 235, y: 410 }} halo={{ cx: 235, cy: 500, rx: 110, ry: 110 }} tagY={390} sel={sel} setSel={open} focus={focus}>
                   <line x1="170" y1="546" x2="150" y2="612" stroke="var(--c-ink)" strokeWidth="5" strokeLinecap="round" />
                   <line x1="300" y1="546" x2="320" y2="612" stroke="var(--c-ink)" strokeWidth="5" strokeLinecap="round" />
                   <line x1="235" y1="548" x2="235" y2="612" stroke="var(--c-ink)" strokeWidth="4" strokeLinecap="round" />
@@ -382,7 +416,7 @@ export default function Experience() {
 
                 {/* BDE */}
                 <Hotspot id="bde" type="asso" label="BDE Marsatek"
-                  cue={{ x: 370, y: 470 }} halo={{ cx: 370, cy: 560, rx: 74, ry: 96 }} tagY={450} sel={sel} setSel={setSel} focus={focus}>
+                  cue={{ x: 370, y: 470 }} halo={{ cx: 370, cy: 560, rx: 74, ry: 96 }} tagY={450} sel={sel} setSel={open} focus={focus}>
                   <path d="M332 600 L408 600 L396 516 L344 516 Z" fill="var(--c-sand)" stroke="var(--c-ink)" strokeWidth="4" strokeLinejoin="round" />
                   <rect x="350" y="540" width="40" height="26" rx="4" fill="var(--c-paper)" stroke="var(--c-ink)" strokeWidth="3" />
                   <text x="370" y="557" textAnchor="middle" fontFamily="var(--font-mono)" fontWeight="700" fontSize="12" fill="var(--c-ink)">BDE</text>
@@ -392,7 +426,7 @@ export default function Experience() {
 
                 {/* MYONGJI */}
                 <Hotspot id="myongji" type="formation" label="Myongji University"
-                  cue={{ x: 85, y: 470 }} halo={{ cx: 85, cy: 540, rx: 78, ry: 96 }} tagY={450} sel={sel} setSel={setSel} focus={focus}>
+                  cue={{ x: 85, y: 470 }} halo={{ cx: 85, cy: 540, rx: 78, ry: 96 }} tagY={450} sel={sel} setSel={open} focus={focus}>
                   <rect x="30" y="560" width="110" height="14" rx="5" fill="var(--c-sand)" stroke="var(--c-ink)" strokeWidth="4" />
                   <rect x="40" y="574" width="12" height="40" fill="var(--c-sand)" stroke="var(--c-ink)" strokeWidth="3.5" />
                   <rect x="118" y="574" width="12" height="40" fill="var(--c-sand)" stroke="var(--c-ink)" strokeWidth="3.5" />
@@ -411,26 +445,8 @@ export default function Experience() {
                   <motion.div className="pop-backdrop"
                     initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                     onClick={() => setSel(null)} />
-                  <motion.div className={`pop pop--${place} pop--${entry.type}`} style={popStyle}
-                    role="dialog" aria-modal="true" aria-label={entry.title}
-                    initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ type: 'spring', stiffness: 320, damping: 24 }}>
-                    <button ref={closeRef} className="pop__close" onClick={() => setSel(null)} aria-label="Fermer">
-                      <X size={16} strokeWidth={2.6} />
-                    </button>
-                    <div className="pop__top">
-                      <span className={`pop__badge pop__badge--${entry.type}`}>{TYPE_LABEL[entry.type]}</span>
-                      <span className="pop__chip">{entry.badge}</span>
-                    </div>
-                    <h3 className="pop__title">{entry.title} <span className="pop__flag">{entry.flag}</span></h3>
-                    <p className="pop__meta"><MapPin size={14} strokeWidth={2.5} /> {entry.place}</p>
-                    <p className="pop__meta"><CalendarRange size={14} strokeWidth={2.5} /> {entry.period}</p>
-                    <p className="pop__role">{entry.role}</p>
-                    <p className="pop__desc">{entry.desc}</p>
-                    {entry.note && <p className="pop__note"><Link2 size={13} strokeWidth={2.5} /> {entry.note}</p>}
-                    <ul className="pop__tags">{entry.tags.map((t) => <li key={t}>{t}</li>)}</ul>
-                    <span className="pop__beak" aria-hidden="true" />
-                  </motion.div>
+                  <Pop entry={entry} place={place} style={popStyle}
+                    onClose={() => setSel(null)} returnFocus={openerRef} />
                 </>
               )}
             </AnimatePresence>
