@@ -308,3 +308,14 @@
 }
 /* sur le fond sombre de la lightbox, l'anneau de focus passe en clair */
 .lightbox :focus-visible { outline-color: var(--c-paper); }
+
+/* Projets phares : étoile sur l'onglet + étiquette au-dessus du titre */
+.tab__star { display: inline-block; vertical-align: -1px; margin-right: var(--space-1); fill: currentColor; }
+.proj__flag {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  margin: 0 0 var(--space-2); padding: var(--space-1) var(--space-2);
+  background: var(--c-sand); border: 2px solid var(--c-ink); border-radius: 999px;
+  font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 700; color: var(--c-ink);
+  transform: rotate(-2deg);
+}
+.proj__flag svg { fill: currentColor; }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ExternalLink, Code2, ImagePlus, Maximize2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, ExternalLink, Code2, ImagePlus, Maximize2, Star, X } from 'lucide-react'
 import Bricks from '../components/Bricks'
 import useFocusTrap from '../components/useFocusTrap'
 import './Projects.css'
@@ -59,22 +59,33 @@ const resolveShots = (p) => {
    fit     : 'contain' (défaut) → image entière + fond flouté
              'cover'            → remplit le cadre, recadre les bords
    accent  : 'sage' | 'sand' | 'forest'  (couleur de l'onglet)
+   featured: true → onglet et page marqués « projet phare »
    links   : { demo, code } → URL, ou null pour masquer le bouton
    ────────────────────────────────────────────────────────────────── */
 const PROJECTS = [
   {
+    id: 'locke', name: 'LOCKE', year: '2026', type: 'Web app · Next.js 16 · TypeScript',
+    accent: 'sage', featured: true, images: publicSeq('locke', 7, { ext: 'webp' }), fit: 'contain',
+    pitch: 'Une plateforme de scouting LoL qui aide les joueurs soloQ ambitieux et les équipes européennes à se trouver.',
+    challenge: 'Un joueur soloQ ne sait pas ce qui le sépare de la marche suivante (ERL2, puis ERL, puis LEC). Un coach n\'a pas d\'outil simple pour repérer des talents, comparer des profils et voir quels contrats arrivent à échéance.',
+    solution: 'Une landing cinématique pilotée par le scroll (GSAP, Three.js), puis deux espaces : coach (recrutement, candidatures) et joueur (profil, plan de progression, ProQueue en 5v5). La saison pro 2026, importée de Leaguepedia, alimente mon modèle d\'analyse : note par match à l\'échelle LEC, archétypes de jeu, pro au style le plus proche, synergies et matchups par champion.',
+    stack: ['Next.js', 'TypeScript', 'Tailwind', 'GSAP', 'Three.js', 'TanStack Query', 'Zod', 'Playwright'],
+    result: 'En bêta, avec de vraies données : 10 ligues, 3 803 matchs et 520 titulaires. Interface FR / EN et responsive.',
+    links: { demo: null, code: null },
+  },
+  {
     id: 'junglegap', name: 'JungleGap', year: '2025', type: 'Web app · React - Backend : Python FastAPI',
-    accent: 'sage', images: publicSeq('junglegap', 5, { ext: 'webp' }), fit: 'contain',
-    pitch: 'Site communautaire pour la communauté LoL FR, mini-jeux, simulation de carrière Club, prédictions sur les matchs.',
-    challenge: 'Un site pour passer le temps des queues, parier sur les games de vos streamers et amis...',
-    solution: 'Un profil utilisateur complet avec un système de personnalisation via les artworks réalisés par la communauté. Des mini-jeux style LoLdle et carrière manager. Historique des parties des joueurs. Paris fictifs sur les parties professionnelles et de vos amis.',
-    stack: ['React', 'Vite', 'Python', 'Node.js', 'PostgreSQL'],
+    accent: 'sand', featured: true, images: publicSeq('junglegap', 7, { ext: 'webp' }), fit: 'contain',
+    pitch: 'Site communautaire pour la communauté LoL FR : simulateur de draft et de winrate, carrière de joueur pro, mini-jeux et prédictions sur les matchs.',
+    challenge: 'Un site pour passer le temps des queues, préparer ses drafts et parier sur les games de vos streamers et amis.',
+    solution: 'Un simulateur de draft : je récupère les données des parties, puis j\'estime le winrate d\'une composition selon les champions choisis, leurs synergies et leurs anti-synergies. Une simulation de carrière de joueur pro (forme, motivation, mercato, compétitions). Un profil utilisateur personnalisable avec les artworks de la communauté, des mini-jeux style LoLdle, l\'historique des parties et des paris fictifs sur les matchs pros et ceux de vos amis.',
+    stack: ['React', 'Vite', 'Python', 'FastAPI', 'Node.js', 'PostgreSQL'],
     result: 'Lancement de la bêta en 2026. Pas de sortie officielle, faute de financement.',
     links: { demo: null, code: null },
   },
   {
     id: 'milo', name: 'Milo Education', year: '2025', type: 'Web app / Mobile · React',
-    accent: 'sand', images: publicSeq('milo', 3, { ext: 'webp' }), fit: 'contain',
+    accent: 'sage', featured: true, images: publicSeq('milo', 3, { ext: 'webp' }), fit: 'contain',
     pitch: 'Un compagnon de devoir et de révisions pour les collégiens.',
     challenge: 'Rendre l\'apprentissage ludique et personnalisé, avec un assistant IA qui aide à comprendre les cours, faire les devoirs et réviser pour les contrôles, le tout à faible coût.',
     solution: 'Une mascotte 3D vous accompagne dans votre apprentissage, avec des explications interactives, des quiz personnalisés et un suivi de vos progrès. Un mode multijoueur permet de réviser entre amis et de se challenger sur les quiz.',
@@ -84,7 +95,7 @@ const PROJECTS = [
   },
   {
     id: 'pokerancher', name: 'PokéRancher', year: '2026', type: 'Jeu Web / Backend : Python FastAPI',
-    accent: 'sage', images: publicSeq('pokerancher', 3, { ext: 'webp' }), fit: 'contain',
+    accent: 'sand', images: publicSeq('pokerancher', 3, { ext: 'webp' }), fit: 'contain',
     pitch: 'Un jeu idle et de collection de Pokémon, avec un système de ranch et d\'élevage, d\'exploration et de combat.',
     challenge: 'Créer un jeu Pokémon original, avec un gameplay addictif et une progression gratifiante, tout en respectant l\'univers Pokémon.',
     solution: 'Un ranch où vous pouvez élever vos Pokémon, les faire combattre et les faire explorer pour trouver de nouveaux Pokémon. Un système de quêtes et d\'événements pour garder les joueurs engagés. Un backend robuste pour gérer les données des joueurs et des Pokémon.',
@@ -311,7 +322,7 @@ export default function Projects() {
             <p className="mono">&gt; projets _</p>
             <h2>Mon carnet de projets</h2>
             <p className="projects__lead">
-              Quelques pages de mon cahier. Tourne-les avec les onglets ou les flèches.
+              Quelques pages de mon cahier, mes projets phares en premier. Tourne-les avec les onglets ou les flèches.
             </p>
           </header>
 
@@ -327,7 +338,11 @@ export default function Projects() {
                   onClick={() => setState([i, i > idx ? 1 : -1])}
                 >
                   <span className="tab__num">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="tab__name">{proj.name}</span>
+                  <span className="tab__name">
+                    {proj.featured && <Star className="tab__star" size={12} strokeWidth={2.6} aria-hidden="true" />}
+                    {proj.name}
+                    {proj.featured && <span className="sr-only"> (projet phare)</span>}
+                  </span>
                 </button>
               ))}
             </div>
@@ -355,6 +370,11 @@ export default function Projects() {
                   {/* Page droite : détails */}
                   <div className="page page--right">
                     <CoffeeRing />
+                    {p.featured && (
+                      <p className="proj__flag">
+                        <Star size={12} strokeWidth={2.6} aria-hidden="true" /> projet phare
+                      </p>
+                    )}
                     <h3 className="proj__title">{p.name}</h3>
                     <p className="proj__pitch">{p.pitch}</p>
 
